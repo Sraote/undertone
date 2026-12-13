@@ -135,24 +135,45 @@
           <div class="grid" id="grid"></div>
         </div>
 
-        <details class="panel export">
-          <summary class="panel-title">Save options</summary>
-          <label class="field">Photo size
-            <select id="out-size">
-              <option value="full">Original size</option>
-              <option value="4096">Large (4096 px)</option>
-              <option value="2048">Medium (2048 px), easy to share</option>
-              <option value="1080">Small (1080 px), for social media</option>
-            </select>
-          </label>
-          <label class="field">Quality
-            <select id="out-quality">
-              <option value="0.95">Best</option>
-              <option value="0.9">High</option>
-              <option value="0.8">Smaller files</option>
-            </select>
-          </label>
-          <p class="muted small">Photos are saved as JPEG. Camera details such as date and location are not copied into the fixed photos.</p>
+        <details class="panel export" id="export-panel">
+          <summary class="panel-title">Save options <span class="export-sum" id="export-sum"></span></summary>
+
+          <fieldset class="opt">
+            <legend>Format</legend>
+            <div class="seg" id="seg-format">
+              <label><input type="radio" name="format" value="jpeg"><span>JPEG</span></label>
+              <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+              <label><input type="radio" name="format" value="webp"><span>WebP</span></label>
+            </div>
+            <p class="opt-hint" id="format-hint"></p>
+          </fieldset>
+
+          <fieldset class="opt">
+            <legend>Size</legend>
+            <div class="seg seg-wrap" id="seg-size">
+              <label><input type="radio" name="size" value="full"><span>Original</span></label>
+              <label><input type="radio" name="size" value="4096"><span>Large<small>4096 px</small></span></label>
+              <label><input type="radio" name="size" value="2048"><span>Medium<small>2048 px</small></span></label>
+              <label><input type="radio" name="size" value="1080"><span>Small<small>1080 px</small></span></label>
+              <label><input type="radio" name="size" value="custom"><span>Custom</span></label>
+            </div>
+            <label class="custom-size" id="custom-size" hidden>
+              Longest side
+              <input type="number" id="custom-px" inputmode="numeric" min="256" max="12000" step="1"> px
+            </label>
+            <p class="opt-hint" id="size-info"></p>
+          </fieldset>
+
+          <fieldset class="opt" id="quality-opt">
+            <legend>Quality</legend>
+            <div class="seg" id="seg-quality">
+              <label><input type="radio" name="quality" value="0.95"><span>Best</span></label>
+              <label><input type="radio" name="quality" value="0.9"><span>High</span></label>
+              <label><input type="radio" name="quality" value="0.8"><span>Smaller</span></label>
+            </div>
+          </fieldset>
+
+          <p class="muted small">Camera details such as date and location are not copied into the fixed photos.</p>
         </details>
 
         <footer class="foot muted small">

@@ -9,7 +9,7 @@ self.onmessage = async (e) => {
     self.postMessage({ type: 'pong', ok });
     return;
   }
-  const { id, file, matrix, maxLong, maxPixels, quality } = msg;
+  const { id, file, matrix, maxLong, maxPixels, quality, type } = msg;
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const { w, h } = Correct.fitSize(bmp.width, bmp.height, maxLong, maxPixels);
@@ -21,7 +21,8 @@ self.onmessage = async (e) => {
     const img = ctx.getImageData(0, 0, w, h);
     Correct.apply(img.data, matrix);
     ctx.putImageData(img, 0, 0);
-    const blob = await cv.convertToBlob({ type: 'image/jpeg', quality });
+    const blob = await cv.convertToBlob({ type, quality });
+    if (blob.type !== type) throw new Error('format');   // browser can't write this format here
     const crc = Zip.crc32(new Uint8Array(await blob.arrayBuffer()));
     cv.width = cv.height = 1;
     self.postMessage({ id, ok: true, blob, crc, w, h });

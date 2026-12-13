@@ -193,6 +193,27 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .tile .spinner { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px; border-width: 2px; }
 .tile.error .tile-main { display: grid; place-items: center; padding: 6px; font-size: .7rem; color: var(--danger); text-align: center; }
 
+/* Export options */
+.export-sum { font-weight: 500; color: var(--muted); font-size: .85rem; margin-left: auto; margin-right: 10px; }
+.export summary { gap: 8px; }
+.opt { border: 0; padding: 0; margin: 12px 0 16px; min-width: 0; }
+.opt legend { font-size: .9rem; font-weight: 600; padding: 0; margin-bottom: 8px; }
+.seg { display: flex; gap: 6px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.seg label { flex: 1; position: relative; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 4px 6px; border-radius: 9px; font-size: .88rem; font-weight: 600; text-align: center; line-height: 1.15; cursor: pointer; color: var(--muted); }
+.seg span small { font-weight: 500; font-size: .7rem; opacity: .8; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.seg input:disabled + span { opacity: .35; cursor: not-allowed; }
+.seg-wrap { flex-wrap: wrap; }
+.seg-wrap label { flex: 1 1 calc(33% - 6px); }
+.custom-size { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .9rem; }
+.custom-size input { width: 110px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); padding: 0 10px; font-size: 16px; }
+.opt-hint { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
+.opt-hint b { color: var(--text); font-weight: 600; }
+.opt-hint .warn { color: #ffd08a; }
+
 /* Export fields */
 .field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; margin: 10px 0; }
 select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); padding: 0 10px; }

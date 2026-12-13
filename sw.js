@@ -1,5 +1,5 @@
 /* Network-first service worker: always fresh when online, still works offline. */
-const CACHE = 'undertone-v3';
+const CACHE = 'undertone-v4';
 const ASSETS = [
   './', 'index.html', 'css/styles.css', 'js/app.js', 'js/correct.js', 'js/zip.js', 'js/worker.js', 'js/ocean.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',

@@ -15,7 +15,7 @@
   const state = {
     photos: [], sel: null, nextId: 1,
     global: { ...DEFAULTS },
-    out: { size: 'full', quality: '0.95' },
+    out: { format: 'jpeg', size: 'full', custom: 3000, quality: '0.95' },
     processing: false, cancel: false, shareIndex: 0,
   };
 
@@ -23,6 +23,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem('undertone:v1') || 'null');
     if (saved) { Object.assign(state.global, saved.global || {}); Object.assign(state.out, saved.out || {}); }
+    if (!['full', '4096', '2048', '1080', 'custom'].includes(state.out.size)) state.out.size = 'full';
     if (!C.PRESETS[state.global.preset]) state.global.preset = 'auto';
   } catch (_) {}
   const savePrefs = () => { try { localStorage.setItem('undertone:v1', JSON.stringify({ global: state.global, out: state.out })); } catch (_) {} };
@@ -45,10 +46,26 @@
   }
   const canvasToBlob = (cv, type, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('encode'))), type, q));
   function fit(w, h, long) { const s = Math.min(1, long / Math.max(w, h)); return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))]; }
+  const FORMATS = {
+    jpeg: { label: 'JPEG', mime: 'image/jpeg', ext: 'jpg',  hint: 'Works everywhere. Good quality with small files.' },
+    png:  { label: 'PNG', mime: 'image/png',  ext: 'png',  hint: 'No quality loss, but files are about 5 to 10 times bigger.' },
+    webp: { label: 'WebP', mime: 'image/webp', ext: 'webp', hint: 'Smaller than JPEG at the same quality. Some older apps can\'t open it.' },
+  };
+  // Which formats this browser can write (Safari can't write WebP, for example).
+  const canEncode = (mime) => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(mime).startsWith(`data:${mime}`); } catch (_) { return false; } };
+  Object.values(FORMATS).forEach((f) => (f.ok = canEncode(f.mime)));
+  const fmt0 = () => FORMATS[state.out.format] && FORMATS[state.out.format].ok ? FORMATS[state.out.format] : FORMATS.jpeg;
   function outName(photo) {
     const base = photo.file.name.replace(/\.[^.]+$/, '') || 'photo';
-    return `${base}-fixed.jpg`;
+    return `${base}-fixed.${fmt0().ext}`;
   }
+  function maxLongEdge() {
+    const o = state.out;
+    if (o.size === 'full') return Infinity;
+    if (o.size === 'custom') return clampInt(o.custom, 256, 12000);
+    return +o.size;
+  }
+  const clampInt = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v || 0)));
   function download(blob, name) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -138,7 +155,7 @@
       p._resolve();
       renderTile(p);
       updateActions();
-      if (state.sel === p) loadPreview(p);
+      if (state.sel === p) { loadPreview(p); syncExport(); }
       if (p.status === 'error' && state.sel === p) select(state.photos.find((q) => q.status !== 'error'));
     }
   }
@@ -324,8 +341,7 @@
       paintRange(input);
     }
     syncScope();
-    $('#out-size').value = state.out.size;
-    $('#out-quality').value = state.out.quality;
+    syncExport();
   }
 
   // With several photos, edits go to the selected photo only. It gets its own copy of the
@@ -384,8 +400,39 @@
     p.override = null; clearResult(p); renderTile(p);
     syncControls(); schedulePreview(); updateActions();
   });
-  $('#out-size').addEventListener('change', (e) => { state.out.size = e.target.value; invalidateAll(); savePrefs(); });
-  $('#out-quality').addEventListener('change', (e) => { state.out.quality = e.target.value; invalidateAll(); savePrefs(); });
+  // ---------- export options ----------
+  const SIZE_LABEL = { full: 'Original', 4096: 'Large', 2048: 'Medium', 1080: 'Small' };
+  function syncExport() {
+    const o = state.out, f = fmt0();
+    $$('input[name=format]').forEach((r) => { r.disabled = !FORMATS[r.value].ok; r.checked = FORMATS[r.value] === f; });
+    $$('input[name=size]').forEach((r) => (r.checked = r.value === o.size));
+    $$('input[name=quality]').forEach((r) => (r.checked = r.value === o.quality));
+    $('#format-hint').textContent = f.hint + (FORMATS.webp.ok ? '' : ' (This browser can\'t save WebP.)');
+    $('#quality-opt').hidden = f.ext === 'png';
+    $('#custom-size').hidden = o.size !== 'custom';
+    if (document.activeElement !== $('#custom-px')) $('#custom-px').value = o.custom;
+    const sizeName = o.size === 'custom' ? `${clampInt(o.custom, 256, 12000)} px` : SIZE_LABEL[o.size];
+    $('#export-sum').textContent = `${f.label} · ${sizeName}`;
+    // Exact output size for the selected photo, including the browser's own limit
+    const p = state.sel, info = $('#size-info');
+    if (!p || !p.w) { info.textContent = ''; return; }
+    const want = C.fitSize(p.w, p.h, maxLongEdge(), Infinity);
+    const got = C.fitSize(p.w, p.h, maxLongEdge(), MAX_PIXELS);
+    info.innerHTML = `This photo: ${p.w} × ${p.h} → <b>${got.w} × ${got.h}</b>` +
+      (got.w < want.w ? `<br><span class="warn">Reduced to fit this ${isMobile ? 'phone' : 'browser'}'s limit of about ${Math.round(MAX_PIXELS / 1e6)} megapixels.</span>` : '');
+  }
+  function setOut(key, value) {
+    if (state.out[key] === value) return;
+    state.out[key] = value;
+    invalidateAll(); syncExport(); savePrefs();
+  }
+  $$('input[name=format]').forEach((r) => r.addEventListener('change', () => setOut('format', r.value)));
+  $$('input[name=size]').forEach((r) => r.addEventListener('change', () => {
+    setOut('size', r.value);
+    if (r.value === 'custom') $('#custom-px').focus();
+  }));
+  $$('input[name=quality]').forEach((r) => r.addEventListener('change', () => setOut('quality', r.value)));
+  $('#custom-px').addEventListener('change', (e) => { setOut('custom', clampInt(e.target.value, 256, 12000)); e.target.value = state.out.custom; });
 
   // ---------- results bookkeeping ----------
   function clearResult(p) { p.ver++; p.failed = false; if (p.result) { p.result = null; renderTile(p); } }
@@ -429,7 +476,7 @@
       w.postMessage({ ...msg, id });
     });
   }
-  async function renderMain(file, matrix, maxLong, quality) {
+  async function renderMain(file, matrix, maxLong, quality, type) {
     const { img, url } = await loadImage(file);
     try {
       const { w, h } = C.fitSize(img.naturalWidth, img.naturalHeight, maxLong, MAX_PIXELS);
@@ -440,7 +487,8 @@
       const data = ctx.getImageData(0, 0, w, h);
       C.apply(data.data, matrix);
       ctx.putImageData(data, 0, 0);
-      const blob = await canvasToBlob(cv, 'image/jpeg', quality);
+      const blob = await canvasToBlob(cv, type, quality);
+      if (blob.type !== type) throw new Error('format');
       const crc = Z.crc32(new Uint8Array(await blob.arrayBuffer()));
       cv.width = cv.height = 1;
       return { blob, crc, w, h };
@@ -448,13 +496,14 @@
   }
   async function renderFull(p, slot) {
     const matrix = matrixFor(p);
-    const maxLong = state.out.size === 'full' ? Infinity : +state.out.size;
+    const maxLong = maxLongEdge();
     const quality = +state.out.quality;
+    const type = fmt0().mime;
     if (await initPool()) {
-      try { return await runWorker(pool.workers[slot % pool.workers.length], { file: p.file, matrix, maxLong, maxPixels: MAX_PIXELS, quality }); }
+      try { return await runWorker(pool.workers[slot % pool.workers.length], { file: p.file, matrix, maxLong, maxPixels: MAX_PIXELS, quality, type }); }
       catch (_) { /* fall back below, e.g. a format the worker can't decode */ }
     }
-    return renderMain(p.file, matrix, maxLong, quality);
+    return renderMain(p.file, matrix, maxLong, quality, type);
   }
 
   async function ensureResult(p, slot = 0) {
@@ -527,7 +576,7 @@
 
   // ---------- saving ----------
   async function shareFiles(results) {
-    const files = results.map((r) => new File([r.blob], r.name, { type: 'image/jpeg' }));
+    const files = results.map((r) => new File([r.blob], r.name, { type: r.blob.type }));
     await navigator.share({ files });
   }
   $('#share-btn').addEventListener('click', async () => {
@@ -548,7 +597,7 @@
     return results.map((r) => {
       let name = r.name, n = seen.get(name) || 0;
       seen.set(name, n + 1);
-      if (n) name = name.replace(/\.jpg$/, `-${n + 1}.jpg`);
+      if (n) name = name.replace(/(\.[a-z]+)$/, `-${n + 1}$1`);
       return { ...r, name };
     });
   }
