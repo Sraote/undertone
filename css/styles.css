@@ -35,14 +35,17 @@ button { cursor: pointer; }
 
 /* Top bar */
 .topbar {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20; pointer-events: none;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px max(16px, env(safe-area-inset-left)) 12px max(16px, env(safe-area-inset-right));
   padding-top: max(12px, env(safe-area-inset-top));
 }
-.brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.15rem; letter-spacing: .2px; }
+.brand { pointer-events: auto; display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.15rem; letter-spacing: .2px; }
 
 /* Intro */
+/* While editing, a soft fade keeps the pinned logo readable over scrolling content */
+body.editing .topbar { background: linear-gradient(rgba(4,26,38,.97) 72%, rgba(4,26,38,0)); padding-bottom: 18px; }
+
 /* Intro: one screen of scrolling per water type; the content stays pinned. */
 html.snap { scroll-snap-type: y proximity; }
 .intro { position: relative; }

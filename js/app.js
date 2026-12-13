@@ -92,6 +92,7 @@
     if (!$('#intro').hidden) {
       $('#intro').hidden = true;
       document.documentElement.classList.remove('snap');
+      document.body.classList.add('editing');
       window.scrollTo(0, 0);
       syncControls();
     }
@@ -183,6 +184,7 @@
     preview.orig = null;
     $('#workspace').hidden = true; $('#actionbar').hidden = true; $('#intro').hidden = false;
     document.documentElement.classList.add('snap');
+    document.body.classList.remove('editing');
     window.scrollTo(0, 0);
     if (window.Ocean) Ocean.scroll();
   }
