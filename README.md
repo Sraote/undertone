@@ -1,4 +1,10 @@
-# Undertone
+<p align="center">
+  <img src="icons/icon.svg" alt="Undertone logo" width="120" height="120">
+</p>
+
+<h1 align="center">Undertone</h1>
+
+<p align="center"><a href="https://sraote.github.io/undertone/">sraote.github.io/undertone</a></p>
 
 Free color correction for underwater photos that runs in the browser. Water absorbs red light, so photos taken underwater come out blue or green. Undertone brings the colors back, either one photo at a time or a whole dive's worth at once.
 
