@@ -49,12 +49,8 @@
   const FORMATS = {
     jpeg: { label: 'JPEG', mime: 'image/jpeg', ext: 'jpg',  hint: 'Works everywhere. Good quality with small files.' },
     png:  { label: 'PNG', mime: 'image/png',  ext: 'png',  hint: 'No quality loss, but files are about 5 to 10 times bigger.' },
-    webp: { label: 'WebP', mime: 'image/webp', ext: 'webp', hint: 'Smaller than JPEG at the same quality. Some older apps can\'t open it.' },
   };
-  // Which formats this browser can write (Safari can't write WebP, for example).
-  const canEncode = (mime) => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL(mime).startsWith(`data:${mime}`); } catch (_) { return false; } };
-  Object.values(FORMATS).forEach((f) => (f.ok = canEncode(f.mime)));
-  const fmt0 = () => FORMATS[state.out.format] && FORMATS[state.out.format].ok ? FORMATS[state.out.format] : FORMATS.jpeg;
+  const fmt0 = () => FORMATS[state.out.format] || FORMATS.jpeg;
   function outName(photo) {
     const base = photo.file.name.replace(/\.[^.]+$/, '') || 'photo';
     return `${base}-fixed.${fmt0().ext}`;
@@ -255,6 +251,7 @@
     preview.buf.data.set(preview.orig.data);
     C.apply(preview.buf.data, matrixFor(p));
     afterCtx.putImageData(preview.buf, 0, 0);
+    if (typeof scheduleTotal === 'function') scheduleTotal();
   }
   const schedulePreview = () => { if (!preview.raf) preview.raf = requestAnimationFrame(() => { preview.raf = 0; renderPreview(); }); };
 
@@ -404,15 +401,16 @@
   const SIZE_LABEL = { full: 'Original', 4096: 'Large', 2048: 'Medium', 1080: 'Small' };
   function syncExport() {
     const o = state.out, f = fmt0();
-    $$('input[name=format]').forEach((r) => { r.disabled = !FORMATS[r.value].ok; r.checked = FORMATS[r.value] === f; });
+    $$('input[name=format]').forEach((r) => (r.checked = FORMATS[r.value] === f));
     $$('input[name=size]').forEach((r) => (r.checked = r.value === o.size));
     $$('input[name=quality]').forEach((r) => (r.checked = r.value === o.quality));
-    $('#format-hint').textContent = f.hint + (FORMATS.webp.ok ? '' : ' (This browser can\'t save WebP.)');
+    $('#format-hint').textContent = f.hint;
     $('#quality-opt').hidden = f.ext === 'png';
     $('#custom-size').hidden = o.size !== 'custom';
     if (document.activeElement !== $('#custom-px')) $('#custom-px').value = o.custom;
     const sizeName = o.size === 'custom' ? `${clampInt(o.custom, 256, 12000)} px` : SIZE_LABEL[o.size];
-    $('#export-sum').textContent = `${f.label} · ${sizeName}`;
+    $('#export-sum').dataset.base = `${f.label} · ${sizeName}`;
+    scheduleTotal();
     // Exact output size for the selected photo, including the browser's own limit
     const p = state.sel, info = $('#size-info');
     if (!p || !p.w) { info.textContent = ''; return; }
@@ -421,6 +419,53 @@
     info.innerHTML = `This photo: ${p.w} × ${p.h} → <b>${got.w} × ${got.h}</b>` +
       (got.w < want.w ? `<br><span class="warn">Reduced to fit this ${isMobile ? 'phone' : 'browser'}'s limit of about ${Math.round(MAX_PIXELS / 1e6)} megapixels.</span>` : '');
   }
+  // ---------- total file size ----------
+  // Exact once photos are fixed; before that, estimated from the selected photo's corrected
+  // preview encoded with the chosen format, scaled by every photo's output pixel count.
+  const fmtBytes = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+  // Bytes grow a bit slower than pixel count (bigger photos compress better), hence the exponent.
+  const FALLBACK_BPP = { jpeg: { '0.95': 0.55, '0.9': 0.4, '0.8': 0.25 }, png: 2.2 };
+  const REF_PX = 1.5e6, EXP = 0.85;
+  const sampleCache = new Map();
+  let totalTimer = 0, totalToken = 0;
+  const scheduleTotal = () => { clearTimeout(totalTimer); totalTimer = setTimeout(updateTotal, 250); };
+  // Bytes the chosen format needs for a reference-size image, measured on the selected photo's preview.
+  async function sampleBytes() {
+    const f = fmt0(), q = state.out.quality, p = state.sel;
+    const key = `${p && p.id}|${f.ext}|${q}|${p && p.ver}`;
+    if (sampleCache.has(key)) return sampleCache.get(key);
+    let ref = REF_PX * (f.ext === 'png' ? FALLBACK_BPP.png : FALLBACK_BPP.jpeg[q] || 0.4);
+    if (p && preview.orig && afterCv.width > 1) {
+      try {
+        const blob = await canvasToBlob(afterCv, f.mime, +q);
+        ref = blob.size * Math.pow(REF_PX / (afterCv.width * afterCv.height), EXP);
+      } catch (_) {}
+    }
+    sampleCache.set(key, ref);
+    return ref;
+  }
+  async function updateTotal() {
+    const token = ++totalToken;
+    const ready = state.photos.filter((p) => p.status === 'ready' && p.w);
+    const el = $('#size-total'), sum = $('#export-sum');
+    if (!ready.length) { el.textContent = ''; sum.textContent = sum.dataset.base || ''; return; }
+    const ref = await sampleBytes();
+    if (token !== totalToken) return;
+    const model = (p) => { const d = C.fitSize(p.w, p.h, maxLongEdge(), MAX_PIXELS); return ref * Math.pow((d.w * d.h) / REF_PX, EXP); };
+    let actual = 0, modelDone = 0, modelPending = 0, pendingCount = 0;
+    for (const p of ready) {
+      if (p.result) { actual += p.result.blob.size; modelDone += model(p); }
+      else { modelPending += model(p); pendingCount++; }
+    }
+    // Once some photos are fixed, correct the estimate for the rest by how far off it was for those.
+    const factor = actual && modelDone ? actual / modelDone : 1;
+    const total = actual + modelPending * factor;
+    const n = ready.length, photos = `${n} photo${n === 1 ? '' : 's'}`;
+    if (!pendingCount) el.innerHTML = `Total: <b>${fmtBytes(total)}</b> for ${photos}`;
+    else el.innerHTML = `Estimated total: <b>about ${fmtBytes(total)}</b> for ${photos}<br><span class="muted small">The exact size shows after you fix the photos.</span>`;
+    sum.textContent = `${sum.dataset.base} · ${pendingCount ? '~' : ''}${fmtBytes(total)}`;
+  }
+
   function setOut(key, value) {
     if (state.out[key] === value) return;
     state.out[key] = value;
@@ -550,6 +595,7 @@
   }
 
   function updateActions() {
+    scheduleTotal();
     const ready = state.photos.filter((p) => p.status === 'ready');
     const loading = state.photos.some((p) => p.status === 'loading');
     const todo = ready.filter((p) => !p.result);
@@ -570,7 +616,8 @@
       $('#share-btn').textContent = n <= SHARE_CHUNK ? 'Save to Photos' : `Save photos ${s + 1}–${Math.min(s + SHARE_CHUNK, n)} of ${n}`;
     }
     if (!proc) {
-      $('#status').textContent = showSave ? `${done.length} photo${done.length === 1 ? '' : 's'} fixed` + (state.photos.some((p) => p.failed) ? ' (some failed)' : '') : '';
+      const bytes = done.reduce((a, p) => a + p.result.blob.size, 0);
+      $('#status').textContent = showSave ? `${done.length} photo${done.length === 1 ? '' : 's'} fixed · ${fmtBytes(bytes)}` + (state.photos.some((p) => p.failed) ? ' (some failed)' : '') : '';
     }
   }
 

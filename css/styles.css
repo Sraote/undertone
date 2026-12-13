@@ -213,6 +213,9 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .opt-hint { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
 .opt-hint b { color: var(--text); font-weight: 600; }
 .opt-hint .warn { color: #ffd08a; }
+.size-total { margin: 4px 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); font-size: .92rem; }
+.size-total:empty { display: none; }
+.size-total b { font-size: 1.05rem; }
 
 /* Export fields */
 .field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; margin: 10px 0; }

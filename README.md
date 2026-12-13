@@ -50,7 +50,7 @@ No build step and no dependencies: it's plain HTML, CSS and JavaScript.
 
 ## Notes
 
-- Export as JPEG, PNG or WebP (WebP only where the browser can write it; Safari can't), at original size, preset sizes, or a custom longest side. The panel shows the exact output size for each photo.
+- Export as JPEG or PNG, at original size, preset sizes, or a custom longest side. The panel shows each photo's output resolution and the total file size (estimated before fixing, exact after).
 - EXIF data (date, GPS, camera) is not copied over.
 - On phones, very large photos are capped at about 16 megapixels (40 MP on computers) because of browser canvas limits, and the app says so when that happens.
 - HEIC photos open in Safari. Most other browsers can't read HEIC files.
