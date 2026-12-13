@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Undertone: Underwater photo color fix</title>
+  <meta name="description" content="Fix blue and green underwater photos right in your browser. Choose your water color and correct hundreds of photos at once. Free, and your photos never leave your device.">
+  <meta name="theme-color" content="#041a26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta property="og:title" content="Undertone: Underwater photo color fix">
+  <meta property="og:description" content="Bring the reds back to your underwater photos. Batch color correction that runs on your device.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/correct.js"></script>
+  <script defer src="js/zip.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Undertone home">
+      <img src="icons/icon.svg" alt="" width="28" height="28">
+      <span>Undertone</span>
+    </a>
+    <span class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>Photos stay on your device</span>
+  </header>
+
+  <main>
+    <section id="intro" class="intro">
+      <h1>Bring the color back to your underwater photos</h1>
+      <p class="lead">Water soaks up red light, so photos come out blue or green. Pick your water color and fix one photo or a whole dive's worth at once.</p>
+      <button type="button" class="btn btn-primary btn-xl" data-add>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+        Add photos
+      </button>
+      <p class="muted small hide-touch">or drop photos anywhere on this page</p>
+      <ol class="steps">
+        <li><span>1</span><b>Add</b> your photos</li>
+        <li><span>2</span><b>Pick</b> the water color</li>
+        <li><span>3</span><b>Save</b> them all</li>
+      </ol>
+      <p class="muted small fine">Free, with no sign-up. Everything runs in your browser and nothing is uploaded.</p>
+    </section>
+
+    <section id="workspace" class="workspace" hidden>
+      <div class="stage-col">
+        <div class="stage-wrap" id="stage-wrap">
+          <div class="stage" id="stage" style="--pos:50%">
+            <canvas id="before-canvas" aria-label="Original photo"></canvas>
+            <canvas id="after-canvas" aria-label="Corrected photo"></canvas>
+            <div class="divider" aria-hidden="true"><span class="knob">
+              <svg viewBox="0 0 24 24"><path d="M9 6 3 12l6 6V6zm6 0v12l6-6-6-6z"/></svg></span></div>
+            <span class="tag tag-before">Before</span>
+            <span class="tag tag-after">After</span>
+            <div class="stage-msg" id="stage-msg"><span class="spinner"></span></div>
+          </div>
+        </div>
+        <div class="stage-tools">
+          <button type="button" id="compare-btn" class="pill" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v18h-2zM4 6h5v2H6v8h3v2H4zm11 0h5v12h-5v-2h3V8h-3z"/></svg>Compare</button>
+          <span id="photo-name" class="photo-name"></span>
+          <button type="button" id="save-one" class="pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8 6.1 10.9l1.4-1.4L11 13zM5 18h14v2H5z"/></svg>Save this one</button>
+        </div>
+        <p class="hint-line muted small" id="compare-hint">Drag across the photo to compare.</p>
+      </div>
+
+      <div class="controls-col">
+        <div class="panel">
+          <h2 class="panel-title">Water color</h2>
+          <div class="presets" id="presets" role="radiogroup" aria-label="Water color"></div>
+          <p id="preset-hint" class="muted small preset-hint"></p>
+
+          <div class="slider">
+            <div class="slider-head"><label for="s-strength">Strength</label><output id="o-strength"></output></div>
+            <input type="range" id="s-strength" data-key="strength" min="0" max="100" step="1">
+          </div>
+
+          <details class="finetune" id="finetune">
+            <summary>Fine-tune</summary>
+            <div class="slider">
+              <div class="slider-head"><label for="s-warmth">Warmth</label><output id="o-warmth"></output></div>
+              <input type="range" id="s-warmth" data-key="warmth" min="-100" max="100" step="1">
+            </div>
+            <div class="slider">
+              <div class="slider-head"><label for="s-brightness">Brightness</label><output id="o-brightness"></output></div>
+              <input type="range" id="s-brightness" data-key="brightness" min="-100" max="100" step="1">
+            </div>
+            <div class="slider">
+              <div class="slider-head"><label for="s-contrast">Contrast</label><output id="o-contrast"></output></div>
+              <input type="range" id="s-contrast" data-key="contrast" min="-100" max="100" step="1">
+            </div>
+            <div class="slider">
+              <div class="slider-head"><label for="s-saturation">Color boost</label><output id="o-saturation"></output></div>
+              <input type="range" id="s-saturation" data-key="saturation" min="-100" max="100" step="1">
+            </div>
+            <button type="button" id="reset-btn" class="link-btn">Reset fine-tune</button>
+          </details>
+
+          <label class="switch">
+            <input type="checkbox" id="only-this">
+            <span class="track" aria-hidden="true"></span>
+            <span class="switch-text">Use different settings for this photo<small id="scope-note" class="muted">Changes apply to all photos</small></span>
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Your photos <span id="count" class="count"></span></h2>
+            <div class="panel-actions">
+              <button type="button" class="link-btn" data-add>+ Add</button>
+              <button type="button" class="link-btn danger" id="clear-btn">Clear all</button>
+            </div>
+          </div>
+          <div class="grid" id="grid"></div>
+        </div>
+
+        <details class="panel export">
+          <summary class="panel-title">Save options</summary>
+          <label class="field">Photo size
+            <select id="out-size">
+              <option value="full">Original size</option>
+              <option value="4096">Large (4096 px)</option>
+              <option value="2048">Medium (2048 px), easy to share</option>
+              <option value="1080">Small (1080 px), for social media</option>
+            </select>
+          </label>
+          <label class="field">Quality
+            <select id="out-quality">
+              <option value="0.95">Best</option>
+              <option value="0.9">High</option>
+              <option value="0.8">Smaller files</option>
+            </select>
+          </label>
+          <p class="muted small">Photos are saved as JPEG. Camera details such as date and location are not copied into the fixed photos.</p>
+        </details>
+
+        <footer class="foot muted small">
+          Undertone runs entirely in your browser. Your photos are never uploaded.
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <div class="actionbar" id="actionbar" hidden>
+    <div class="progress" id="progress" hidden><div class="bar" id="bar"></div></div>
+    <p id="status" class="status" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" id="process-btn" class="btn btn-primary">Fix all photos</button>
+      <button type="button" id="cancel-btn" class="btn" hidden>Stop</button>
+      <button type="button" id="share-btn" class="btn btn-primary" hidden>Save to Photos</button>
+      <button type="button" id="zip-btn" class="btn" hidden>Download ZIP</button>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" class="sr-only" accept="image/*" multiple tabindex="-1" aria-hidden="true">
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true"><div>Drop photos to add them</div></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
