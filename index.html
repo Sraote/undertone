@@ -115,11 +115,13 @@
             <button type="button" id="reset-btn" class="link-btn">Reset fine-tune</button>
           </details>
 
-          <label class="switch">
-            <input type="checkbox" id="only-this">
-            <span class="track" aria-hidden="true"></span>
-            <span class="switch-text">Use different settings for this photo<small id="scope-note" class="muted">Changes apply to all photos</small></span>
-          </label>
+          <div class="scope" id="scope" hidden>
+            <p class="scope-note" id="scope-note"></p>
+            <div class="scope-actions">
+              <button type="button" class="pill" id="apply-all">Apply to all photos</button>
+              <button type="button" class="link-btn" id="use-shared" hidden>Undo changes to this photo</button>
+            </div>
+          </div>
         </div>
 
         <div class="panel">

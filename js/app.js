@@ -188,7 +188,7 @@
     window.scrollTo(0, 0);
     if (window.Ocean) Ocean.scroll();
   }
-  function updateCount() { $('#count').textContent = state.photos.length ? `(${state.photos.length})` : ''; }
+  function updateCount() { $('#count').textContent = state.photos.length ? `(${state.photos.length})` : ''; syncScope(); }
 
   // ---------- selection + preview ----------
   const preview = { orig: null, buf: null, token: 0, raf: 0 };
@@ -323,36 +323,66 @@
       $('#o-' + key).textContent = fmt(key, s[key]);
       paintRange(input);
     }
-    const own = !!(state.sel && state.sel.override);
-    $('#only-this').checked = own;
-    $('#scope-note').textContent = own ? 'Changes apply to this photo only' : 'Changes apply to all photos';
+    syncScope();
     $('#out-size').value = state.out.size;
     $('#out-quality').value = state.out.quality;
   }
 
+  // With several photos, edits go to the selected photo only. It gets its own copy of the
+  // shared settings the first time it is changed. With one photo, edit the shared settings.
+  function editTarget() {
+    const p = state.sel;
+    if (p && state.photos.length > 1) {
+      if (!p.override) { p.override = { ...state.global }; p._an = null; renderTile(p); }
+      return p.override;
+    }
+    return state.global;
+  }
+  function syncScope() {
+    const many = state.photos.length > 1, p = state.sel;
+    $('#scope').hidden = !many;
+    if (!many) return;
+    const own = !!(p && p.override);
+    const anyOwn = state.photos.some((q) => q.override);
+    $('#scope-note').innerHTML = own
+      ? '<b>This photo has its own settings.</b> Changes only affect this photo.'
+      : 'Changes only affect the selected photo. Tap another photo to edit it.';
+    $('#apply-all').textContent = `Apply to all ${state.photos.length} photos`;
+    $('#apply-all').disabled = !anyOwn;
+    $('#use-shared').hidden = !own;
+  }
+
   function change(key, value) {
-    const s = editing();
-    if (s[key] === value) return;
+    if (editing()[key] === value) return;
+    const s = editTarget();
     s[key] = value;
     invalidate();
     syncControls();
     schedulePreview();
-    savePrefs();
+    if (s === state.global) savePrefs();
   }
   $$('input[type=range][data-key]').forEach((input) => {
     input.addEventListener('input', () => change(input.dataset.key, +input.value));
     input.addEventListener('dblclick', () => change(input.dataset.key, DEFAULTS[input.dataset.key]));
   });
   $('#reset-btn').addEventListener('click', () => {
-    const s = editing();
+    const s = editTarget();
     FINE.forEach((k) => (s[k] = 0));
     invalidate(); syncControls(); schedulePreview(); savePrefs();
   });
-  $('#only-this').addEventListener('change', (e) => {
+  // Copy the selected photo's settings to every photo (and to photos added later).
+  $('#apply-all').addEventListener('click', () => {
     const p = state.sel; if (!p) return;
-    p.override = e.target.checked ? { ...state.global } : null;
-    if (!p.override) clearResult(p);
-    renderTile(p); syncControls(); schedulePreview(); updateActions();
+    state.global = { ...settingsOf(p) };
+    state.photos.forEach((q) => { if (q.override) { q.override = null; renderTile(q); } });
+    invalidateAll(); syncControls(); schedulePreview(); savePrefs();
+    toast(`Applied to all ${state.photos.length} photos`);
+  });
+  // Drop this photo's own settings and go back to the shared ones.
+  $('#use-shared').addEventListener('click', () => {
+    const p = state.sel; if (!p) return;
+    p.override = null; clearResult(p); renderTile(p);
+    syncControls(); schedulePreview(); updateActions();
   });
   $('#out-size').addEventListener('change', (e) => { state.out.size = e.target.value; invalidateAll(); savePrefs(); });
   $('#out-quality').addEventListener('change', (e) => { state.out.quality = e.target.value; invalidateAll(); savePrefs(); });
@@ -362,6 +392,7 @@
   function invalidate() {
     if (state.sel && state.sel.override) clearResult(state.sel);
     else state.photos.forEach((p) => { if (!p.override) clearResult(p); });
+    syncScope();
     state.shareIndex = 0;
     updateActions();
   }

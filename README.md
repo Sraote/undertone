@@ -12,7 +12,7 @@ Free color correction for underwater photos that runs in the browser. Water abso
 - **The background follows your filter:** in the editor, the animated water matches the filter you pick
 - **Batch processing:** fix hundreds of photos, then save them all to the phone's camera roll through the share sheet, or download them as a ZIP
 - **Before/after compare:** drag across the photo
-- **Fine-tune:** strength, warmth, brightness, contrast and color boost, applied to every photo or to just one
+- **Per-photo filters:** every upload starts with the same filter. Tap any photo to give it its own filter or fine-tune settings (strength, warmth, brightness, contrast, color boost) without touching the others. "Apply to all photos" copies one photo's settings to the whole batch.
 - **Private:** photos are processed on the device and never uploaded. The site also works offline once it has loaded.
 - **Phone-first:** large touch targets, and processing runs in a Web Worker so the page stays smooth
 
