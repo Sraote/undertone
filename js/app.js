@@ -76,6 +76,11 @@
   function addFiles(list) {
     const files = Array.from(list || []).filter(isImage);
     if (!files.length) { if (list && list.length) toast('Those files are not photos.'); return; }
+    if (!state.photos.length && !$('#intro').hidden) {
+      state.global.preset = state.introPreset || (window.Ocean ? Ocean.current() : 'auto');
+      state.introPreset = null;
+      savePrefs();
+    }
     for (const file of files) {
       const p = { id: state.nextId++, file, status: 'loading', override: null, result: null, ver: 0 };
       p.ready = new Promise((r) => (p._resolve = r));
@@ -84,7 +89,12 @@
       $('#grid').appendChild(p.el);
       prepQueue.push(p);
     }
-    $('#intro').hidden = true;
+    if (!$('#intro').hidden) {
+      $('#intro').hidden = true;
+      document.documentElement.classList.remove('snap');
+      window.scrollTo(0, 0);
+      syncControls();
+    }
     $('#workspace').hidden = false;
     $('#actionbar').hidden = false;
     if (!state.sel) select(state.photos.find((p) => p.status !== 'error'));
@@ -172,7 +182,9 @@
     $('#grid').innerHTML = '';
     preview.orig = null;
     $('#workspace').hidden = true; $('#actionbar').hidden = true; $('#intro').hidden = false;
+    document.documentElement.classList.add('snap');
     window.scrollTo(0, 0);
+    if (window.Ocean) Ocean.scroll();
   }
   function updateCount() { $('#count').textContent = state.photos.length ? `(${state.photos.length})` : ''; }
 
@@ -296,6 +308,13 @@
       b.tabIndex = on ? 0 : -1;
     });
     $('#preset-hint').textContent = C.PRESETS[s.preset].hint;
+    if (window.Ocean && $('#intro').hidden) Ocean.follow(s.preset);
+    const chip = presetsEl.querySelector('[aria-checked="true"]');
+    if (chip && presetsEl.scrollWidth > presetsEl.clientWidth) {
+      const l = chip.offsetLeft - presetsEl.offsetLeft, r = l + chip.offsetWidth;
+      if (l < presetsEl.scrollLeft || r > presetsEl.scrollLeft + presetsEl.clientWidth)
+        presetsEl.scrollTo({ left: l - (presetsEl.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' });
+    }
     for (const key of ['strength', ...FINE]) {
       const input = $('#s-' + key);
       input.value = s[key];
@@ -543,6 +562,41 @@
     if (state.photos.length > 1 && !confirm(`Remove all ${state.photos.length} photos?`)) return;
     state.cancel = true; resetAll();
   });
+
+  // ---------- intro: one water type per screen ----------
+  const ZONE_INFO = {
+    gentle:   ['Snorkel & shallow', 'Near the surface. A light, natural fix.'],
+    tropical: ['Tropical water', 'Bright turquoise reefs and shallows.'],
+    blue:     ['Blue ocean', 'Open ocean and blue reef dives.'],
+    green:    ['Lake & green water', 'Lakes, quarries, rivers and green coasts.'],
+    murky:    ['Murky water', 'Brownish water or low visibility.'],
+    deep:     ['Deep blue', 'Deeper dives, below about 15 m / 50 ft.'],
+  };
+  const zoneKeys = window.Ocean ? Ocean.ZONES : Object.keys(ZONE_INFO);
+  const dots = $('#zone-dots');
+  zoneKeys.forEach((key, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', ZONE_INFO[key][0]);
+    b.style.setProperty('--c', C.PRESETS[key].swatch[1]);
+    b.addEventListener('click', () => window.scrollTo({ top: i * window.innerHeight, behavior: reduceMotion() ? 'auto' : 'smooth' }));
+    dots.appendChild(b);
+  });
+  function reduceMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function showZone(key) {
+    const [name, hint] = ZONE_INFO[key] || ZONE_INFO.blue;
+    const sw = C.PRESETS[key].swatch;
+    $('#zone-name').textContent = name;
+    $('#zone-hint').textContent = hint;
+    $('#zone-sw').style.background = `linear-gradient(135deg, ${sw[0]}, ${sw[1]})`;
+    Array.from(dots.children).forEach((d, i) => d.setAttribute('aria-current', zoneKeys[i] === key));
+    $('#dive-cue').classList.toggle('done', key !== zoneKeys[0]);
+  }
+  window.addEventListener('oceanzone', (e) => { if (!$('#intro').hidden) showZone(e.detail.key); });
+  showZone(window.Ocean ? Ocean.current() : 'gentle');
+  document.documentElement.classList.add('snap');
+  $('[data-add-zone]').addEventListener('click', () => { state.introPreset = null; fileInput.click(); });
+  $('[data-add-auto]').addEventListener('click', () => { state.introPreset = 'auto'; fileInput.click(); });
 
   // ---------- file picking + drag and drop ----------
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => fileInput.click()));

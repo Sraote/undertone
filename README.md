@@ -8,7 +8,8 @@
 
 Free color correction for underwater photos that runs in the browser. Water absorbs red light, so photos taken underwater come out blue or green. Undertone brings the colors back, either one photo at a time or a whole dive's worth at once.
 
-- **Water-color presets:** Auto, Blue ocean, Tropical, Deep blue, Green water, Murky and Light touch
+- **Scroll through water types:** the landing page has six animated scenes (Snorkel & shallow, Tropical, Blue ocean, Lake & green, Murky, Deep blue), each with its own water color and animal. Adding photos from a scene uses that scene's filter, or you can let Auto decide.
+- **The background follows your filter:** in the editor, the animated water matches the filter you pick
 - **Batch processing:** fix hundreds of photos, then save them all to the phone's camera roll through the share sheet, or download them as a ZIP
 - **Before/after compare:** drag across the photo
 - **Fine-tune:** strength, warmth, brightness, contrast and color boost, applied to every photo or to just one
@@ -44,6 +45,7 @@ No build step and no dependencies: it's plain HTML, CSS and JavaScript.
 | `js/app.js` | User interface, batch queue and saving |
 | `js/worker.js` | Full-resolution export off the main thread |
 | `js/zip.js` | Minimal ZIP writer |
+| `js/ocean.js` | Animated water background |
 | `sw.js` | Offline support |
 
 ## Notes

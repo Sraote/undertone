@@ -16,32 +16,48 @@
   <link rel="stylesheet" href="css/styles.css">
   <script defer src="js/correct.js"></script>
   <script defer src="js/zip.js"></script>
+  <script defer src="js/ocean.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
+  <canvas id="ocean" aria-hidden="true"></canvas>
   <header class="topbar">
     <a class="brand" href="./" aria-label="Undertone home">
       <img src="icons/icon.svg" alt="" width="28" height="28">
       <span>Undertone</span>
     </a>
-    <span class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>Photos stay on your device</span>
   </header>
 
   <main>
     <section id="intro" class="intro">
-      <h1>Bring the color back to your underwater photos</h1>
-      <p class="lead">Water soaks up red light, so photos come out blue or green. Pick your water color and fix one photo or a whole dive's worth at once.</p>
-      <button type="button" class="btn btn-primary btn-xl" data-add>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
-        Add photos
-      </button>
-      <p class="muted small hide-touch">or drop photos anywhere on this page</p>
-      <ol class="steps">
-        <li><span>1</span><b>Add</b> your photos</li>
-        <li><span>2</span><b>Pick</b> the water color</li>
-        <li><span>3</span><b>Save</b> them all</li>
-      </ol>
-      <p class="muted small fine">Free, with no sign-up. Everything runs in your browser and nothing is uploaded.</p>
+      <div class="intro-inner">
+        <div class="hero-text">
+          <h1>Bring the color back to your underwater photos</h1>
+          <p class="lead">Water soaks up red light, so photos come out blue or green. Scroll to the water that looks like yours, then add your photos.</p>
+        </div>
+        <div class="zone-card" id="zone-card">
+          <div class="zone-row">
+            <span class="zone-sw" id="zone-sw" aria-hidden="true"></span>
+            <div class="zone-text" aria-live="polite">
+              <span class="zone-kicker">Filter</span>
+              <span class="zone-name" id="zone-name">Snorkel &amp; shallow</span>
+              <span class="zone-hint" id="zone-hint"></span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-xl" data-add-zone>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+            Add photos
+          </button>
+          <button type="button" class="link-btn" data-add-auto>Not sure? Let Auto decide</button>
+        </div>
+        <nav class="zone-dots" id="zone-dots" aria-label="Water types"></nav>
+        <div class="dive-cue" id="dive-cue" aria-hidden="true">
+          <span>Scroll for other water</span>
+          <svg viewBox="0 0 24 24"><path d="M11 4h2v12l4.5-4.5 1.4 1.4L12 19.8l-6.9-6.9 1.4-1.4L11 16z"/></svg>
+        </div>
+      </div>
+      <div class="zone-stop"></div><div class="zone-stop"></div><div class="zone-stop"></div>
+      <div class="zone-stop"></div><div class="zone-stop"></div><div class="zone-stop"></div>
     </section>
 
     <section id="workspace" class="workspace" hidden>

@@ -21,14 +21,14 @@
                 mix: [0.55, 0.45], redTarget: 0.78, maxK: 1.0, lo: 0.3, hi: 99.7, maxGain: 3.5, balance: 0.5, sat: 1.18, contrast: 1.03, warmth: 0.00 },
     deep:     { name: 'Deep blue',   hint: 'Deeper dives, below about 15 m / 50 ft.', swatch: ['#06275c', '#0f4f9c'],
                 mix: [0.30, 0.70], redTarget: 0.90, maxK: 1.8, lo: 1.0, hi: 99.3, maxGain: 5.0, balance: 0.6, sat: 1.22, contrast: 1.08, warmth: 0.08 },
-    green:    { name: 'Green water', hint: 'Lakes, quarries and green coastal water.', swatch: ['#2f7d4a', '#6fae4c'],
+    green:    { name: 'Lake & green', hint: 'Lakes, quarries, rivers and green coastal water.', swatch: ['#2f7d4a', '#6fae4c'],
                 mix: [0.85, 0.15], redTarget: 0.82, maxK: 1.4, lo: 0.7, hi: 99.5, maxGain: 4.0, balance: 0.55, sat: 1.10, contrast: 1.06, warmth: 0.02 },
     murky:    { name: 'Murky',       hint: 'Brownish water or low visibility.', swatch: ['#5b5a3a', '#7d7a4e'],
                 mix: [0.65, 0.35], redTarget: 0.70, maxK: 0.9, lo: 2.0, hi: 98.5, maxGain: 3.0, balance: 0.45, sat: 1.08, contrast: 1.14, warmth: 0.00 },
-    gentle:   { name: 'Light touch', hint: 'Snorkeling or near the surface. Subtle fix.', swatch: ['#5fb6e0', '#a7dcef'],
+    gentle:   { name: 'Snorkel',     hint: 'Snorkeling or near the surface. A light, natural fix.', swatch: ['#5fb6e0', '#a7dcef'],
                 mix: null,         redTarget: 0.60, maxK: 0.6, lo: 0.3, hi: 99.8, maxGain: 2.2, balance: 0.35, sat: 1.06, contrast: 1.02, warmth: 0.00 },
   };
-  const ORDER = ['auto', 'blue', 'tropical', 'deep', 'green', 'murky', 'gentle'];
+  const ORDER = ['auto', 'gentle', 'tropical', 'blue', 'green', 'murky', 'deep'];
   const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
